@@ -778,6 +778,8 @@
   .reco-plan-row{ display:flex; justify-content:space-between; align-items:baseline; gap: 10px; font-size: 13px; color: var(--chalk); }
   .reco-plan-row span{ font-family:'Oswald',sans-serif; color: var(--plate); white-space: nowrap; font-size: 12.5px; }
   .reco-plan-note{ font-size: 11px; color: var(--chalk-dim); margin-top: 2px; line-height: 1.4; }
+  .reco-plan-en{ font-size: 11px; font-weight: 400; color: var(--chalk-dim); margin-left: 4px; }
+  .reco-plan-tag{ display: inline-block; font-size: 10px; color: var(--chalk-dim); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; margin-right: 4px; vertical-align: 1px; }
   .reco-plan-hint, .reco-plan-loading{ font-size: 11px; color: var(--chalk-dim); margin-top: 8px; }
   .ex-plan-line{ display:block; font-size: 11px; color: var(--plate); font-family:'Oswald',sans-serif; letter-spacing: 0.2px; margin-top: 2px; }
   .ex-plan-note{ font-size: 11px; color: var(--chalk-dim); margin: 0 0 6px; }
@@ -4445,15 +4447,37 @@ async function loadRecommendation(){
 
     const recommendation = results[0];
     // 아침 AI 코치 플랜이 적용돼 있으면 그 부위를 오늘 추천으로 쓴다
+    const aiSession = getAppliedAiSession();
     const aiDay = getAppliedAiPlanDay();
     suggestedDay = aiDay || recommendation.day;
-    const suggestedLabel = ROUTINE[suggestedDay].label;
+    const suggestedLabel = aiDay && aiSession.days.length > 1
+      ? aiSession.days.map(day => ROUTINE[day].label).join(' + ')
+      : ROUTINE[suggestedDay].label;
     const reasons = buildRecommendationReasons(recommendation, recentLoad);
     const recentHtml = recentLoad.recentTwo.length
       ? recentLoad.recentTwo.map(item =>
         `<div class="reco-recent-item"><b>${ROUTINE[item.day].label}</b> · ${item.date.slice(5).replace('-', '.')}</div>`
       ).join('')
       : '<div class="reco-empty">아직 운동 기록이 없어요.</div>';
+
+    if(aiSession && aiSession.rest){
+      box.innerHTML = `
+        <div class="reco-eyebrow">AI 코치 추천 루틴</div>
+        <div class="reco-recent-label">최근 운동</div>
+        <div class="reco-recent">${recentHtml}</div>
+        <div class="reco-suggest-text">오늘은 <b>쉬는 날</b>이에요</div>
+        <div class="reco-plan">
+          <div class="reco-plan-head">
+            <span>🧠 AI 코치 플랜 · 휴식</span>
+            <span class="reco-plan-actions"><button type="button" class="reco-plan-regen" data-action="rule">↩ 규칙 플랜</button></span>
+          </div>
+          ${aiSession.coachSummary ? `<div class="reco-plan-coach">💬 ${escapeHtml(aiSession.coachSummary)}</div>` : ''}
+        </div>
+      `;
+      box.querySelector('.reco-plan-regen').addEventListener('click', () => { dismissAiPlan(); loadRecommendation(); });
+      refreshAiCoachInBackground();
+      return;
+    }
 
     box.innerHTML = aiDay ? `
       <div class="reco-eyebrow">AI 코치 추천 루틴</div>
@@ -4783,9 +4807,14 @@ async function renderTodayPlanInto(box, day, { regenerate = false } = {}){
     const isAi = plan.source === 'ai';
     const aiState = readAiCoachState();
     const canRestoreAi = !isAi && aiState.status === 'dismissed' && !!aiState.aiPlan;
+    // 여러 부위를 묶은 AI 세션이면 세션 전체를 순서대로 보여준다
+    const session = isAi ? getAppliedAiSession() : null;
+    const multi = !!(session && !session.rest && session.days.length > 1 && session.days.includes(day));
+    const listItems = multi ? session.items : plan.items;
+    const headLabel = multi ? session.days.map(d => ROUTINE[d].label).join(' + ') : ROUTINE[day].label;
     holder.innerHTML = `
       <div class="reco-plan-head">
-        <span>${isAi ? '🧠 AI 코치 플랜' : '🤖 오늘의 플랜'} · ${escapeHtml(ROUTINE[day].label)}</span>
+        <span>${isAi ? '🧠 AI 코치 플랜' : '🤖 오늘의 플랜'} · ${escapeHtml(headLabel)}</span>
         <span class="reco-plan-actions">
           ${isAi
             ? '<button type="button" class="reco-plan-regen" data-action="rule">↩ 규칙 플랜</button>'
@@ -4794,13 +4823,13 @@ async function renderTodayPlanInto(box, day, { regenerate = false } = {}){
       </div>
       ${isAi && plan.coachSummary ? `<div class="reco-plan-coach">💬 ${escapeHtml(plan.coachSummary)}</div>` : ''}
       ${plan.fatigue ? '<div class="reco-plan-alert">최근 3일 연속 운동했어요. 종목과 세트를 하나씩 줄였어요</div>' : ''}
-      <ol class="reco-plan-list">${plan.items.map(item => `
+      <ol class="reco-plan-list">${listItems.map(item => `
         <li>
-          <div class="reco-plan-row"><b>${escapeHtml(item.name)}</b><span>${escapeHtml(formatPlanPrescription(item))}</span></div>
-          ${item.note ? `<div class="reco-plan-note">${escapeHtml(item.note)}</div>` : ''}
+          <div class="reco-plan-row"><b>${multi && ROUTINE[item.day] ? `<span class="reco-plan-tag">${escapeHtml(ROUTINE[item.day].label)}</span>` : ''}${escapeHtml(item.name)}${item.en ? `<span class="reco-plan-en">${escapeHtml(item.en)}</span>` : ''}</b><span>${escapeHtml(formatPlanPrescription(item))}</span></div>
+          ${item.purpose || item.note ? `<div class="reco-plan-note">${item.purpose ? `🎯 ${escapeHtml(item.purpose)}${item.note ? ' · ' : ''}` : ''}${escapeHtml(item.note || '')}</div>` : ''}
         </li>`).join('')}
       </ol>
-      <div class="reco-plan-hint">기록 화면에 추천값이 흐리게 표시돼요. 그대로 했으면 ✓만 누르면 기록돼요.</div>
+      <div class="reco-plan-hint">${multi ? '부위 탭을 바꿔 가며 기록하세요. 각 탭에 추천값이 흐리게 표시돼요.' : '기록 화면에 추천값이 흐리게 표시돼요. 그대로 했으면 ✓만 누르면 기록돼요.'}</div>
       ${canRestoreAi ? '<button type="button" class="reco-ai-restore">🧠 AI 코치 플랜으로 다시 보기</button>' : ''}
     `;
     const actionBtn = holder.querySelector('.reco-plan-regen');
@@ -4855,10 +4884,8 @@ function writeAiCoachState(state){
 }
 
 function getAppliedAiPlanDay(){
-  const state = readAiCoachState();
-  if(state.status !== 'applied' || !state.aiPlan) return null;
-  const plan = readTodayPlans().byDay[state.aiPlan.day];
-  return plan && plan.source === 'ai' ? state.aiPlan.day : null;
+  const session = getAppliedAiSession();
+  return session && !session.rest ? session.day : null;
 }
 
 async function aiCoachFetch(url, options){
@@ -4963,30 +4990,49 @@ function lastTopWeightFor(sessions, name){
 }
 
 // AI가 만든 플랜을 앱 기준으로 다시 검증: 루틴에 없는 종목 제거, 숫자 범위 제한, 무게는 직전 기록 ±10%
+// 하루 세션은 여러 부위를 묶을 수 있다: 종목마다 day(없으면 plan.day). rest:true면 쉬는 날.
 async function validateAiPlan(raw){
-  if(!raw || typeof raw !== 'object' || !ROUTINE[raw.day] || !Array.isArray(raw.items)) return null;
+  if(!raw || typeof raw !== 'object') return null;
   if(raw.date && raw.date !== todayKey()) return null;
-  const routine = await loadRoutine(raw.day);
-  const byName = new Map(routine.map(ex => [ex.name, ex]));
-  const sessions = await loadDayHistory(raw.day, 3);
+  const coachSummary = String(raw.coachSummary || '').slice(0, 200);
+  if(raw.rest === true){
+    return { rest: true, day: null, days: [], variant: 0, fatigue: false, source: 'ai', createdAt: Date.now(), coachSummary, items: [] };
+  }
+  if(!ROUTINE[raw.day] || !Array.isArray(raw.items)) return null;
+  const routineCache = {};
+  const historyCache = {};
   const clamp = (value, min, max) => {
     const n = Number(value);
     return Number.isFinite(n) && n > 0 ? Math.min(max, Math.max(min, n)) : null;
   };
+  const shortText = (value, max) => String(value || '').trim().slice(0, max);
   const seen = new Set();
   const items = [];
-  raw.items.forEach(source => {
-    if(!source || typeof source.name !== 'string' || !byName.has(source.name) || seen.has(source.name)) return;
-    seen.add(source.name);
+  for(const source of raw.items){
+    if(!source || typeof source.name !== 'string') continue;
+    const day = ROUTINE[source.day] ? source.day : raw.day;
+    if(!routineCache[day]) routineCache[day] = new Map((await loadRoutine(day)).map(ex => [ex.name, ex]));
+    const byName = routineCache[day];
+    const key = `${day}|${source.name}`;
+    if(!byName.has(source.name) || seen.has(key)) continue;
+    seen.add(key);
+    if(!historyCache[day]) historyCache[day] = await loadDayHistory(day, 3);
+    const sessions = historyCache[day];
     const ex = byName.get(source.name);
-    const fields = getExerciseFields(raw.day, ex);
-    const timeUnit = getExerciseTimeUnit(raw.day, ex);
-    const item = { name: source.name, sets: Math.round(clamp(source.sets, 1, 6) || 3) };
+    const fields = getExerciseFields(day, ex);
+    const timeUnit = getExerciseTimeUnit(day, ex);
+    const item = { day, name: source.name, sets: Math.round(clamp(source.sets, 1, 6) || 3) };
+    const en = shortText(source.en, 40);
+    const purpose = shortText(source.purpose, 40);
+    if(en) item.en = en;
+    if(purpose) item.purpose = purpose;
     if(fields.includes('weight')){
       let weight = clamp(source.weight, 0.5, 500);
       if(weight){
         const last = lastTopWeightFor(sessions, source.name);
-        if(last) weight = Math.min(last * 1.1, Math.max(last * 0.9, weight));
+        // 직전 최고 무게 ±10%, 가벼운 무게는 한 단계(2.5kg)까지 허용
+        const step = last ? Math.max(last * 0.1, 2.5) : 0;
+        if(last) weight = Math.min(last + step, Math.max(last - step, weight));
         item.weight = roundPlanWeight(weight);
       }
     }
@@ -5009,42 +5055,78 @@ async function validateAiPlan(raw){
     }
     item.note = String(source.note || '').slice(0, 120);
     items.push(item);
-  });
+  }
   if(!items.length) return null;
+  const limited = items.slice(0, 10);
+  const days = [...new Set(limited.map(item => item.day))];
   return {
-    day: raw.day,
+    day: days.includes(raw.day) ? raw.day : days[0],
+    days,
     variant: 0,
     fatigue: false,
     source: 'ai',
     createdAt: Date.now(),
-    coachSummary: String(raw.coachSummary || '').slice(0, 200),
-    items: items.slice(0, 8)
+    coachSummary,
+    items: limited
   };
 }
 
+// 예전 형식(부위 하나, 종목에 day 없음)도 세션 형식으로 맞춘다
+function normalizeAiSession(plan){
+  if(!plan || typeof plan !== 'object') return null;
+  if(plan.rest) return { ...plan, days: [], items: [] };
+  const items = (plan.items || []).map(item => ({ ...item, day: item.day || plan.day }));
+  const days = Array.isArray(plan.days) && plan.days.length ? plan.days : [...new Set(items.map(item => item.day))];
+  return { ...plan, items, days };
+}
+
+function aiPlanPartFor(session, day){
+  return { ...session, day, items: session.items.filter(item => item.day === day) };
+}
+
+function saveTodayPlans(plans){
+  try{ localStorage.setItem(TODAY_PLAN_STORAGE_KEY, JSON.stringify(plans)); }catch(e){}
+}
+
 function applyAiPlan(plan){
+  const session = normalizeAiSession(plan);
   const plans = readTodayPlans();
-  const existing = plans.byDay[plan.day];
-  const ruleBackup = existing && existing.source !== 'ai' ? existing : null;
-  writeTodayPlan({ ...plan, ruleBackup });
+  session.days.forEach(day => {
+    const existing = plans.byDay[day];
+    const ruleBackup = existing ? (existing.source !== 'ai' ? existing : existing.ruleBackup || null) : null;
+    plans.byDay[day] = { ...aiPlanPartFor(session, day), ruleBackup };
+  });
+  saveTodayPlans(plans);
   const state = readAiCoachState();
   state.status = 'applied';
-  state.aiPlan = plan;
+  state.aiPlan = session;
   writeAiCoachState(state);
 }
 
 function dismissAiPlan(){
   const state = readAiCoachState();
-  if(!state.aiPlan) return;
+  const session = normalizeAiSession(state.aiPlan);
+  if(!session) return;
   const plans = readTodayPlans();
-  const current = plans.byDay[state.aiPlan.day];
-  if(current && current.source === 'ai'){
-    if(current.ruleBackup) plans.byDay[state.aiPlan.day] = current.ruleBackup;
-    else delete plans.byDay[state.aiPlan.day];
-    try{ localStorage.setItem(TODAY_PLAN_STORAGE_KEY, JSON.stringify(plans)); }catch(e){}
-  }
+  session.days.forEach(day => {
+    const current = plans.byDay[day];
+    if(!current || current.source !== 'ai') return;
+    if(current.ruleBackup) plans.byDay[day] = current.ruleBackup;
+    else delete plans.byDay[day];
+  });
+  saveTodayPlans(plans);
   state.status = 'dismissed';
   writeAiCoachState(state);
+}
+
+// 오늘 적용 중인 AI 세션(쉬는 날 포함). 없으면 null
+function getAppliedAiSession(){
+  const state = readAiCoachState();
+  if(state.status !== 'applied' || !state.aiPlan) return null;
+  const session = normalizeAiSession(state.aiPlan);
+  if(session.rest) return session;
+  const plan = readTodayPlans().byDay[session.day];
+  return plan && plan.source === 'ai' ? session : null;
 }
 
 function restoreAiPlan(){
@@ -5056,7 +5138,8 @@ function restoreAiPlan(){
 async function syncTodayAiPlan({ force = false } = {}){
   if(!getAiCoachConfig()) return false;
   const state = readAiCoachState();
-  if(state.status === 'applied' || state.status === 'dismissed') return false;
+  // 자동 확인은 하루 한 번 적용·거절한 뒤로 멈춘다. 직접 "오늘 플랜 받기"(force)를 누르면 시트의 최신 플랜으로 바꾼다
+  if(!force && (state.status === 'applied' || state.status === 'dismissed')) return false;
   if(!force && Date.now() - (Number(state.lastFetchAt) || 0) < 20 * 60 * 1000) return false;
   state.lastFetchAt = Date.now();
   writeAiCoachState(state);
@@ -5067,6 +5150,7 @@ async function syncTodayAiPlan({ force = false } = {}){
     console.warn('AI 코치 플랜이 검증을 통과하지 못했어요', data.plan);
     return false;
   }
+  if(readAiCoachState().status === 'applied') dismissAiPlan();
   applyAiPlan(plan);
   return true;
 }
@@ -5233,12 +5317,10 @@ document.getElementById('aiCoachPushBtn').addEventListener('click', async () => 
 
 document.getElementById('aiCoachFetchBtn').addEventListener('click', async () => {
   try{
-    const state = readAiCoachState();
-    if(state.status === 'dismissed') restoreAiPlan();
-    const applied = state.status === 'dismissed' ? true : await syncTodayAiPlan({ force: true });
+    const applied = await syncTodayAiPlan({ force: true });
     renderAiCoachSettings();
+    if(applied) loadRecommendation();
     showToast(applied ? '오늘 AI 코치 플랜을 적용했어요 🧠'
-      : readAiCoachState().status === 'applied' ? '이미 오늘 AI 플랜이 적용돼 있어요'
       : '아직 오늘 플랜이 없어요 (매일 아침 6시 30분에 만들어져요)');
   }catch(e){
     console.error('AI 코치 플랜 받기 실패', e);
