@@ -767,6 +767,37 @@
   }
   .reco-empty{ font-size: 13px; color: var(--chalk-dim); }
 
+  /* 오늘의 플랜 (자동 생성) */
+  .reco-plan{ margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .reco-plan-head{ display:flex; align-items:center; justify-content:space-between; gap: 8px; font-size: 12px; font-weight: 700; color: var(--chalk); margin-bottom: 8px; }
+  .reco-plan-regen{ background: var(--bg); border: 1px solid var(--line); color: var(--chalk-dim); border-radius: 7px; padding: 5px 9px; font-size: 11px; cursor: pointer; white-space: nowrap; }
+  .reco-plan-alert{ font-size: 11px; color: var(--plate); margin-bottom: 6px; }
+  .reco-plan-list{ list-style: none; margin: 0; padding: 0; }
+  .reco-plan-list li{ padding: 7px 0; border-bottom: 1px dashed var(--line); }
+  .reco-plan-list li:last-child{ border-bottom: none; }
+  .reco-plan-row{ display:flex; justify-content:space-between; align-items:baseline; gap: 10px; font-size: 13px; color: var(--chalk); }
+  .reco-plan-row span{ font-family:'Oswald',sans-serif; color: var(--plate); white-space: nowrap; font-size: 12.5px; }
+  .reco-plan-note{ font-size: 11px; color: var(--chalk-dim); margin-top: 2px; line-height: 1.4; }
+  .reco-plan-hint, .reco-plan-loading{ font-size: 11px; color: var(--chalk-dim); margin-top: 8px; }
+  .ex-plan-line{ display:block; font-size: 11px; color: var(--plate); font-family:'Oswald',sans-serif; letter-spacing: 0.2px; margin-top: 2px; }
+  .ex-plan-note{ font-size: 11px; color: var(--chalk-dim); margin: 0 0 6px; }
+  .set-input.plan-placeholder::placeholder{ color: var(--plate); opacity: 0.6; }
+
+  /* AI 코치 (아침 자동 플랜) */
+  .reco-plan-coach{ font-size: 12px; color: var(--chalk); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; line-height: 1.45; }
+  .reco-plan-actions{ display:flex; gap: 6px; }
+  .reco-ai-restore{ margin-top: 8px; background: none; border: 0; padding: 0; color: var(--plate); font-size: 11.5px; cursor: pointer; text-decoration: underline; }
+  .ai-condition{ margin-top: 10px; }
+  .ai-condition-toggle{ width: 100%; display:flex; justify-content:space-between; align-items:center; gap: 8px; background: var(--bg-card); border: 1px solid var(--line); color: var(--chalk); border-radius: 10px; padding: 10px 12px; font-size: 13px; cursor: pointer; text-align: left; }
+  .ai-condition-toggle span{ font-size: 11px; color: var(--plate); white-space: nowrap; }
+  .ai-condition-body{ background: var(--bg-card); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 10px 12px 12px; margin-top: -4px; }
+  .ai-chip-label{ font-size: 11px; color: var(--chalk-dim); margin: 8px 0 5px; }
+  .ai-chips{ display:flex; flex-wrap: wrap; gap: 6px; }
+  .ai-chip{ background: var(--bg); border: 1px solid var(--line); color: var(--chalk-dim); border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
+  .ai-chip[aria-pressed="true"]{ border-color: var(--plate); color: var(--chalk); background: rgba(214, 69, 46, 0.18); }
+  .ai-condition-body .settings-text-input{ width: 100%; margin: 10px 0 8px; box-sizing: border-box; }
+  .ai-coach-status{ font-size: 12px; color: var(--chalk-dim); margin: 4px 0 10px; line-height: 1.45; }
+
   /* 기록 통계 */
   .history-stats{
     display:flex;
@@ -1400,6 +1431,36 @@
         <div class="home-actions">
           <button class="save-btn" id="startWorkoutBtn">운동 시작하기</button>
         </div>
+        <div class="ai-condition" id="aiConditionBox" hidden>
+          <button type="button" class="ai-condition-toggle" id="aiConditionToggle" aria-expanded="false" aria-controls="aiConditionBody">
+            <b id="aiConditionTitle">🌙 내일 컨디션 남기기</b><span id="aiConditionSaved"></span>
+          </button>
+          <div class="ai-condition-body" id="aiConditionBody" hidden>
+            <div class="ai-chip-label">컨디션</div>
+            <div class="ai-chips" data-group="condition">
+              <button type="button" class="ai-chip" data-value="good" aria-pressed="false">😀 좋음</button>
+              <button type="button" class="ai-chip" data-value="normal" aria-pressed="false">🙂 보통</button>
+              <button type="button" class="ai-chip" data-value="tired" aria-pressed="false">😪 피곤</button>
+            </div>
+            <div class="ai-chip-label">운동 가능한 시간</div>
+            <div class="ai-chips" data-group="minutes">
+              <button type="button" class="ai-chip" data-value="30" aria-pressed="false">30분</button>
+              <button type="button" class="ai-chip" data-value="45" aria-pressed="false">45분</button>
+              <button type="button" class="ai-chip" data-value="60" aria-pressed="false">60분</button>
+              <button type="button" class="ai-chip" data-value="90" aria-pressed="false">90분</button>
+            </div>
+            <div class="ai-chip-label">불편한 부위 (여러 개 선택 가능)</div>
+            <div class="ai-chips" data-group="pain" data-multi="1">
+              <button type="button" class="ai-chip" data-value="shoulder" aria-pressed="false">어깨</button>
+              <button type="button" class="ai-chip" data-value="back" aria-pressed="false">허리</button>
+              <button type="button" class="ai-chip" data-value="knee" aria-pressed="false">무릎</button>
+              <button type="button" class="ai-chip" data-value="wrist" aria-pressed="false">손목</button>
+            </div>
+            <input type="text" class="settings-text-input" id="aiConditionMemo" maxlength="100" placeholder="메모 (예: 출근 전에 짧게 할래요)" aria-label="AI 코치에게 남길 메모">
+            <button type="button" class="save-btn-compact" id="aiConditionSaveBtn">컨디션 저장</button>
+            <div class="backup-hint">아침 6시 30분에 AI 코치가 플랜을 만들 때 반영돼요.</div>
+          </div>
+        </div>
       </div>
 
       <div class="dash-divider"></div>
@@ -1650,6 +1711,30 @@
         </div>
         <button type="button" class="save-btn-compact" id="saveAnalysisPromptBtn">요청 문구 저장</button>
         <div class="backup-hint" id="analysisPromptHint">저장한 문구 뒤에 운동·신체 기록 요약이 자동으로 붙어요. 비워서 저장하면 기본 문구로 돌아가요.</div>
+      </div>
+    </div>
+
+    <div class="dash-divider"></div>
+
+    <div class="dash-section">
+      <div class="dash-section-title">🧠 AI 코치 (아침 자동 플랜)</div>
+      <div class="settings-card">
+        <div class="ai-coach-status" id="aiCoachStatus">연결 안 됨</div>
+        <div class="settings-text-row">
+          <label for="aiCoachUrlInput">Apps Script 웹 앱 주소</label>
+          <input type="url" id="aiCoachUrlInput" class="settings-text-input" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="settings-text-row">
+          <label for="aiCoachTokenInput">비밀 토큰</label>
+          <input type="password" id="aiCoachTokenInput" class="settings-text-input" placeholder="setup() 실행 로그의 토큰" autocomplete="off" spellcheck="false">
+        </div>
+        <button type="button" class="save-btn-compact" id="aiCoachSaveBtn">저장하고 연결 확인</button>
+        <div class="cloud-actions">
+          <button type="button" class="backup-btn" id="aiCoachPushBtn">지금 기록 보내기</button>
+          <button type="button" class="backup-btn" id="aiCoachFetchBtn">오늘 플랜 받기</button>
+          <button type="button" class="backup-btn" id="aiCoachDisconnectBtn">연결 해제</button>
+        </div>
+        <div class="backup-hint">운동을 저장하면 최근 4주 기록 요약이 내 구글 시트로 전송되고, 매일 아침 AI 코치가 그걸 읽어 오늘 플랜을 만들어요. 신체 기록(몸무게·체지방)은 보내지 않아요. 주소와 토큰은 이 기기에만 저장돼요.</div>
       </div>
     </div>
 
@@ -2296,6 +2381,8 @@ async function loadTodayEntry(){
   }
   restoreWorkoutDraft(targetDateKey(), currentDay);
   ensureMinimumSets(currentData, currentRoutine, currentDay);
+  try{ await applyTodayPlanToEntry(); }
+  catch(e){ console.warn('오늘 플랜 적용 실패', e); }
   restoreSetStopwatchForCurrentEntry();
   if(targetDateKey() === todayKey()){
     currentRoutine.forEach(ex => {
@@ -2303,6 +2390,7 @@ async function loadTodayEntry(){
     });
   }
   renderExercises();
+  preloadExpandedRecentRecords();
 }
 
 async function addExercise(name, nameEn, target, fields, timeUnit, icon){
@@ -2988,7 +3076,15 @@ function renderExercises(){
   const list = document.getElementById('exerciseList');
   list.className = '';
   list.innerHTML = '';
-  currentRoutine.forEach((ex, exIndex) => {
+  // 오늘 플랜에 들어간 운동을 플랜 순서대로 맨 위에 보여준다 (저장된 루틴 순서는 그대로 둔다)
+  const activePlan = getActivePlan();
+  const planOrder = new Map(activePlan ? activePlan.items.map((item, i) => [item.name, i]) : []);
+  const planRank = name => planOrder.has(name) ? planOrder.get(name) : Infinity;
+  const displayRoutine = planOrder.size
+    ? [...currentRoutine].sort((a, b) => planRank(a.name) - planRank(b.name))
+    : currentRoutine;
+  displayRoutine.forEach((ex, exIndex) => {
+    const planItem = getPlanItem(ex.name);
     const mode = getExerciseMode(currentDay, ex);
     const sets = currentData[ex.name] || [emptySet(mode, ex)];
     const isExpanded = shouldKeepExerciseExpanded(ex.name) || !!expandedState[ex.name];
@@ -3106,6 +3202,7 @@ function renderExercises(){
           <span class="ex-name-col">
             <a class="ex-name" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name + ' 운동 방법')}" target="_blank" rel="noopener">${safeName}</a>
             ${ex.nameEn ? `<span class="ex-name-en">${safeNameEn}</span>` : ''}
+            ${planItem ? `<span class="ex-plan-line">🎯 오늘 ${escapeHtml(formatPlanPrescription(planItem))}</span>` : ''}
           </span>
           ${isFrequent ? `<span class="ex-freq-badge" title="자주 하는 운동">🔥 자주함</span>` : ''}
         </span>
@@ -3129,6 +3226,7 @@ function renderExercises(){
         </div>
       </div>
       <div class="ex-body" style="display:${isExpanded ? 'block' : 'none'};">
+        ${planItem && planItem.note ? `<div class="ex-plan-note">🤖 ${escapeHtml(planItem.note)}</div>` : ''}
         ${recentHtml}
         <div class="set-rows">${setsHtml}</div>
       </div>
@@ -3154,6 +3252,22 @@ function renderExercises(){
     </div>
   `;
   list.appendChild(addCard);
+
+  // 비어 있는 입력칸에 오늘 플랜 값을 흐린 글씨로 표시
+  if(planOrder.size){
+    const planInputKeys = { 'weight-input':'weight', 'reps-input':'reps', 'reps-only-input':'reps',
+      'minutes-input':'minutes', 'seconds-input':'seconds', 'distance-input':'distance' };
+    list.querySelectorAll('.set-row').forEach(row => {
+      const item = getPlanItem(row.dataset.ex);
+      if(!item) return;
+      Object.entries(planInputKeys).forEach(([cls, key]) => {
+        const input = row.querySelector('.' + cls);
+        if(!input || item[key] === undefined || item[key] === null || item[key] === '') return;
+        input.placeholder = String(item[key]);
+        input.classList.add('plan-placeholder');
+      });
+    });
+  }
 
   list.querySelectorAll('.ex-edit-form').forEach(form => wireRecordFieldsConfig(form, true));
   wireRecordFieldsConfig(document.getElementById('addExForm'));
@@ -3334,6 +3448,8 @@ function renderExercises(){
       if(isStopwatchFor(exName, idx)) stopSetStopwatch();
       const wasExerciseDone = currentData[exName].some(set => set.done);
       const willBeDone = !currentData[exName][idx].done;
+      // 빈 칸으로 ✓를 누르면 오늘 플랜 값 그대로 수행한 것으로 기록
+      if(willBeDone) fillSetFromPlan(exName, currentData[exName][idx]);
       currentData[exName][idx].done = willBeDone;
       if(willBeDone && !wasExerciseDone && !workoutExecutionOrder.includes(exName)){
         workoutExecutionOrder.push(exName);
@@ -3523,6 +3639,7 @@ async function saveToday({ automatic = false } = {}){
         }
       }
       historyLoaded = false;
+      scheduleCoachSummaryPush();
       if(automatic) showWorkoutAutoSaveStatus(wasEditing ? '수정 저장됨 ✓' : '자동 저장됨 ✓');
       else showToast(wasEditing ? '수정됐어요 ✏️' : undefined);
       return true;
@@ -4327,7 +4444,9 @@ async function loadRecommendation(){
       RECOMMENDATION_DAYS.indexOf(a.day) - RECOMMENDATION_DAYS.indexOf(b.day));
 
     const recommendation = results[0];
-    suggestedDay = recommendation.day;
+    // 아침 AI 코치 플랜이 적용돼 있으면 그 부위를 오늘 추천으로 쓴다
+    const aiDay = getAppliedAiPlanDay();
+    suggestedDay = aiDay || recommendation.day;
     const suggestedLabel = ROUTINE[suggestedDay].label;
     const reasons = buildRecommendationReasons(recommendation, recentLoad);
     const recentHtml = recentLoad.recentTwo.length
@@ -4336,7 +4455,13 @@ async function loadRecommendation(){
       ).join('')
       : '<div class="reco-empty">아직 운동 기록이 없어요.</div>';
 
-    box.innerHTML = `
+    box.innerHTML = aiDay ? `
+      <div class="reco-eyebrow">AI 코치 추천 루틴</div>
+      <div class="reco-recent-label">최근 운동</div>
+      <div class="reco-recent">${recentHtml}</div>
+      <div class="reco-suggest-text">오늘은 <b>${suggestedLabel}</b> 어때요?</div>
+      <div class="reco-score">🤖 오늘 아침 AI 코치가 만든 플랜이에요</div>
+    ` : `
       <div class="reco-eyebrow">오늘의 추천 루틴</div>
       <div class="reco-recent-label">최근 운동</div>
       <div class="reco-recent">${recentHtml}</div>
@@ -4344,6 +4469,8 @@ async function loadRecommendation(){
       <div class="reco-score">추천 점수 ${recommendation.score}점</div>
       <ul class="reco-reasons">${reasons.map(reason => `<li>${reason}</li>`).join('')}</ul>
     `;
+    renderTodayPlanInto(box, suggestedDay);
+    refreshAiCoachInBackground();
   }catch(e){
     console.error('추천 운동 계산 실패', e);
     suggestedDay = RECOMMENDATION_DAYS[0];
@@ -4352,8 +4479,780 @@ async function loadRecommendation(){
       <div class="reco-suggest-text">오늘은 <b>${ROUTINE[suggestedDay].label}</b> 어때요?</div>
       <div class="reco-score">첫 운동 추천</div>
     `;
+    renderTodayPlanInto(box, suggestedDay);
   }
 }
+
+// ===== 오늘의 운동 플랜 자동 생성 (추천 에이전트 1단계: 규칙 기반) =====
+// 부위가 정해지면 내 루틴·기록을 보고 종목, 세트, 무게, 횟수를 정한다.
+// 플랜 형식은 2단계 AI 코치(Cloud Function)가 같은 구조로 채울 수 있게 고정한다.
+//   { day, variant, source:'rule'|'ai', createdAt, fatigue, items:[{ name, sets, weight?, reps?, seconds?, minutes?, distance?, note }] }
+var TODAY_PLAN_STORAGE_KEY = 'goWorkout:todayPlans'; // 기기 로컬 전용 (클라우드 동기화·조회 API 대상 아님)
+var todayPlanCache = null;
+
+function readTodayPlans(){
+  if(todayPlanCache && todayPlanCache.date === todayKey()) return todayPlanCache;
+  let stored = null;
+  try{ stored = JSON.parse(localStorage.getItem(TODAY_PLAN_STORAGE_KEY) || 'null'); }catch(e){}
+  todayPlanCache = stored && stored.date === todayKey() && stored.byDay && typeof stored.byDay === 'object'
+    ? stored
+    : { date: todayKey(), byDay: {} };
+  return todayPlanCache;
+}
+
+function writeTodayPlan(plan){
+  const plans = readTodayPlans();
+  plans.byDay[plan.day] = plan;
+  try{ localStorage.setItem(TODAY_PLAN_STORAGE_KEY, JSON.stringify(plans)); }catch(e){}
+}
+
+function getActivePlan(){
+  if(editingDate || editingSourceDate || targetDateKey() !== todayKey()) return null;
+  const plan = readTodayPlans().byDay[currentDay];
+  return plan && Array.isArray(plan.items) ? plan : null;
+}
+
+function getPlanItem(name){
+  const plan = getActivePlan();
+  return plan ? plan.items.find(item => item.name === name) || null : null;
+}
+
+function planNumber(value){
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function roundPlanWeight(value){
+  return Math.round(value * 2) / 2;
+}
+
+// "4세트 x 8-10회", "3세트 x 40초", "20-30분" 같은 목표 문구를 숫자로 바꾼다
+function parseTargetPrescription(target){
+  const text = String(target || '');
+  const sets = text.match(/(\d+)\s*세트/);
+  const reps = text.match(/(\d+)\s*(?:-\s*(\d+))?\s*회/);
+  const secs = text.match(/(\d+)\s*초/);
+  const mins = text.match(/(\d+)\s*(?:-\s*(\d+))?\s*분/);
+  let repMin = reps ? Number(reps[1]) : null;
+  let repMax = reps ? Number(reps[2] || reps[1]) : null;
+  // 단일 횟수(예: 10회)는 2회 아래부터 올라가는 더블 프로그레션 범위로 본다
+  if(repMin && repMin === repMax) repMin = Math.max(1, repMax - 2);
+  return {
+    sets: sets ? Number(sets[1]) : null,
+    repMin, repMax,
+    seconds: secs ? Number(secs[1]) : null,
+    minutes: mins ? Number(mins[1]) : null
+  };
+}
+
+function planWeightIncrement(ex, weight){
+  const icon = ex && ex.icon;
+  if(icon === 'dumbbell') return 2;
+  if(icon === 'machine') return weight >= 30 ? 5 : 2.5;
+  return 2.5;
+}
+
+var PLAN_ICON_PRIORITY = { barbell:0, machine:1, dumbbell:1, bodyweight:2, cable:2, custom:2, cardio:3 };
+
+async function loadDayHistory(day, limit = 10){
+  const today = todayKey();
+  const dates = [...new Set((await getAllDateEntries())
+    .map(entry => String(entry).split('|'))
+    .filter(([date, d, extra]) => d === day && !extra && /^\d{4}-\d{2}-\d{2}$/.test(date) && date < today)
+    .map(([date]) => date))]
+    .sort().reverse().slice(0, limit);
+  const sessions = [];
+  for(const date of dates){
+    const res = await storage.get(`workout:${date}:${day}`);
+    if(!res || !res.value) continue;
+    try{ sessions.push({ date, data: JSON.parse(res.value) || {} }); }catch(e){}
+  }
+  return sessions;
+}
+
+function prescribeExercise(day, ex, history, fatigue){
+  const fields = getExerciseFields(day, ex);
+  const timeUnit = getExerciseTimeUnit(day, ex);
+  const rx = parseTargetPrescription(ex.target);
+  const last = history[0] ? history[0].sets : [];
+  const prev = history[1] ? history[1].sets : [];
+  const hasWeight = fields.includes('weight');
+  const hasReps = fields.includes('reps');
+  const hasTime = fields.includes('time');
+  const isEndurance = day === 'cardio' || (hasTime && timeUnit === 'min' && !hasReps && !hasWeight);
+  const notes = [];
+
+  let sets = rx.sets || (last.length ? Math.min(5, Math.max(3, last.length)) : 3);
+  if(isEndurance) sets = 1;
+  else if(fatigue && sets > 2) sets -= 1;
+  const item = { name: ex.name, sets };
+
+  if(hasWeight && hasReps){
+    const repMin = rx.repMin || 8;
+    const repMax = rx.repMax || 12;
+    const weighted = last.map(s => ({ w: planNumber(s.weight), r: planNumber(s.reps) || 0 })).filter(s => s.w);
+    if(!weighted.length){
+      item.reps = repMin;
+      notes.push(history.length ? '지난 기록에 무게가 없어요. 무게를 직접 정해 보세요' : '첫 기록이에요. 가벼운 무게로 자세부터 확인하세요');
+    } else {
+      const top = Math.max(...weighted.map(s => s.w));
+      const topReps = Math.min(...weighted.filter(s => s.w === top).map(s => s.r));
+      const prevWeighted = prev.map(s => ({ w: planNumber(s.weight), r: planNumber(s.reps) || 0 })).filter(s => s.w);
+      const prevTop = prevWeighted.length ? Math.max(...prevWeighted.map(s => s.w)) : null;
+      const prevMissed = prevTop === top && Math.min(...prevWeighted.filter(s => s.w === top).map(s => s.r)) < repMin;
+      const inc = planWeightIncrement(ex, top);
+      if(topReps >= repMax && !fatigue){
+        item.weight = roundPlanWeight(top + inc);
+        item.reps = repMin;
+        notes.push(`지난번 ${top}kg×${topReps}회 달성 → +${inc}kg 증량`);
+      } else if(topReps >= repMax){
+        item.weight = top;
+        item.reps = repMax;
+        notes.push('최근 운동이 많아 증량은 다음으로 미루고 유지');
+      } else if(topReps < repMin && prevMissed){
+        item.weight = roundPlanWeight(top * 0.9);
+        item.reps = repMin;
+        notes.push(`${top}kg에서 2번 연속 목표 미달 → 10% 낮춰 다시 쌓기`);
+      } else {
+        item.weight = top;
+        item.reps = Math.min(repMax, Math.max(repMin, topReps + 1));
+        notes.push(`${top}kg 유지, ${item.reps}회 도전 (${repMax}회 채우면 증량)`);
+      }
+    }
+  } else if(hasReps){
+    const best = Math.max(0, ...last.map(s => planNumber(s.reps) || 0));
+    item.reps = best ? best + (fatigue ? 0 : 1) : (rx.repMax || 12);
+    notes.push(best ? `지난번 최고 ${best}회${fatigue ? ' 유지' : ' → 1회 더'}` : '첫 기록이에요. 편하게 가능한 만큼');
+  } else if(hasWeight){
+    const top = Math.max(0, ...last.map(s => planNumber(s.weight) || 0));
+    if(top) item.weight = top;
+  }
+
+  if(hasTime){
+    if(timeUnit === 'sec'){
+      const best = Math.max(0, ...last.map(s => planNumber(s.seconds) || 0));
+      item.seconds = best ? best + (fatigue ? 0 : 5) : (rx.seconds || 30);
+      if(!hasReps) notes.push(best ? `지난번 최고 ${best}초${fatigue ? ' 유지' : ' → 5초 더'}` : '첫 기록이에요. 자세 유지에 집중');
+    } else {
+      const lastMinutes = Math.max(0, ...last.map(s => planNumber(s.minutes) || 0));
+      if(lastMinutes){
+        item.minutes = fatigue ? lastMinutes : Math.min(45, lastMinutes + 2);
+        notes.push(fatigue ? `지난번 ${lastMinutes}분과 같게, Zone 2로 가볍게` : `지난번 ${lastMinutes}분 → 2분 늘리기`);
+      } else {
+        item.minutes = rx.minutes || 20;
+        notes.push('첫 기록이에요. Zone 2 (대화 가능한 강도)로 시작');
+      }
+    }
+  }
+  if(fields.includes('distance')){
+    const lastDistance = Math.max(0, ...last.map(s => planNumber(s.distance) || 0));
+    if(lastDistance) item.distance = lastDistance;
+  }
+
+  item.note = notes.join(' · ');
+  return item;
+}
+
+async function buildTodayPlan(day, variant = 0){
+  const routine = await loadRoutine(day);
+  const sessions = await loadDayHistory(day, 10);
+  const recentLoad = getRecentWorkoutLoad(parseRecommendationEntries(await getAllDateEntries()));
+  const fatigue = recentLoad.workoutDays >= 3;
+
+  const stats = routine.map((ex, order) => {
+    const history = sessions
+      .map(s => ({ date: s.date, sets: filterNonEmptySets(s.data[ex.name] || []) }))
+      .filter(h => h.sets.length);
+    return {
+      ex, order, history,
+      count: history.length,
+      inLast: !!(sessions[0] && history[0] && history[0].date === sessions[0].date)
+    };
+  });
+
+  const target = day === 'cardio' ? 1 : day === 'abs' ? 3 : (fatigue ? 4 : 5);
+  // 핵심 운동: 기록이 있는 종목 중 자주 한 순서 (점진적 과부하 대상)
+  const coreCount = day === 'cardio' ? (variant ? 0 : 1) : Math.max(1, target - 2);
+  const core = stats
+    .filter(s => s.count >= 1)
+    .sort((a, b) => b.count - a.count || a.order - b.order)
+    .slice(0, coreCount);
+  // 나머지 자리: 지난 세션에 안 한 종목을 우선으로 돌려가며 채운다
+  const coreNames = new Set(core.map(s => s.ex.name));
+  const candidates = stats
+    .filter(s => !coreNames.has(s.ex.name))
+    .sort((a, b) => (a.inLast - b.inLast) || ((b.count > 0) - (a.count > 0)) || a.order - b.order);
+  const slots = Math.max(0, target - core.length);
+  const offset = candidates.length ? (variant * Math.max(1, slots)) % candidates.length : 0;
+  const rotated = [...candidates.slice(offset), ...candidates.slice(0, offset)].slice(0, slots);
+
+  const chosen = [...core, ...rotated].sort((a, b) =>
+    ((PLAN_ICON_PRIORITY[a.ex.icon] ?? 2) - (PLAN_ICON_PRIORITY[b.ex.icon] ?? 2)) ||
+    b.count - a.count || a.order - b.order);
+
+  return {
+    day, variant, fatigue,
+    source: 'rule',
+    createdAt: Date.now(),
+    items: chosen.map(s => prescribeExercise(day, s.ex, s.history, fatigue))
+  };
+}
+
+async function ensureTodayPlan(day, { regenerate = false } = {}){
+  if(!ROUTINE[day]) return null;
+  const existing = readTodayPlans().byDay[day];
+  if(existing && !regenerate) return existing;
+  const variant = existing ? (Number(existing.variant) || 0) + 1 : 0;
+  const plan = await buildTodayPlan(day, regenerate ? variant : 0);
+  writeTodayPlan(plan);
+  return plan;
+}
+
+function formatPlanPrescription(item){
+  const parts = [];
+  if(item.minutes) parts.push(`${item.minutes}분`);
+  if(item.distance) parts.push(`${item.distance}km`);
+  if(item.seconds) parts.push(`${item.sets}×${item.seconds}초`);
+  if(item.reps) parts.push(`${item.sets}×${item.reps}회`);
+  if(!item.minutes && !item.seconds && !item.reps) parts.push(`${item.sets}세트`);
+  if(item.weight) parts.push(`${item.weight}kg`);
+  return parts.join(' · ');
+}
+
+async function applyTodayPlanToEntry(){
+  if(editingDate || editingSourceDate || targetDateKey() !== todayKey()) return;
+  const day = currentDay;
+  const plan = await ensureTodayPlan(day);
+  if(!plan || day !== currentDay) return;
+  plan.items.forEach(item => {
+    const ex = currentRoutine.find(x => x.name === item.name);
+    if(!ex) return;
+    const mode = getExerciseMode(day, ex);
+    if(!Array.isArray(currentData[item.name])) currentData[item.name] = [];
+    while(currentData[item.name].length < item.sets) currentData[item.name].push(emptySet(mode, ex, day));
+    if(expandedState[item.name] === undefined) expandedState[item.name] = true;
+  });
+}
+
+function fillSetFromPlan(exName, set){
+  const item = getPlanItem(exName);
+  if(!item || !set) return;
+  ['weight','reps','minutes','seconds','distance'].forEach(key => {
+    if(!(key in set)) return;
+    if(set[key] !== '' && set[key] !== null && set[key] !== undefined) return;
+    if(item[key] === undefined || item[key] === null || item[key] === '') return;
+    set[key] = String(item[key]);
+    if(`${key}Auto` in set) set[`${key}Auto`] = false;
+  });
+  if('distance' in set && 'minutes' in set){
+    const pace = calculateAveragePace(set.minutes, set.distance);
+    if(pace) set.pace = pace;
+  }
+}
+
+async function preloadExpandedRecentRecords(){
+  const day = currentDay;
+  const names = currentRoutine
+    .map(ex => ex.name)
+    .filter(name => expandedState[name] && recentRecordCache[name] === undefined);
+  if(!names.length) return;
+  names.forEach(name => { recentRecordCache[name] = 'loading'; });
+  for(const name of names){
+    const records = await getRecentRecordsForExercise(day, name, 3);
+    if(currentDay !== day) return;
+    recentRecordCache[name] = records;
+  }
+  renderExercises();
+}
+
+async function renderTodayPlanInto(box, day, { regenerate = false } = {}){
+  if(!box || !day) return;
+  let holder = box.querySelector('.reco-plan');
+  if(!holder){
+    holder = document.createElement('div');
+    holder.className = 'reco-plan';
+    box.appendChild(holder);
+  }
+  holder.innerHTML = '<div class="reco-plan-loading">오늘 플랜을 만드는 중...</div>';
+  try{
+    const plan = await ensureTodayPlan(day, { regenerate });
+    if(!plan || !plan.items.length){
+      holder.innerHTML = '<div class="reco-empty">이 부위에 등록된 운동이 없어요.</div>';
+      return;
+    }
+    const isAi = plan.source === 'ai';
+    const aiState = readAiCoachState();
+    const canRestoreAi = !isAi && aiState.status === 'dismissed' && !!aiState.aiPlan;
+    holder.innerHTML = `
+      <div class="reco-plan-head">
+        <span>${isAi ? '🧠 AI 코치 플랜' : '🤖 오늘의 플랜'} · ${escapeHtml(ROUTINE[day].label)}</span>
+        <span class="reco-plan-actions">
+          ${isAi
+            ? '<button type="button" class="reco-plan-regen" data-action="rule">↩ 규칙 플랜</button>'
+            : '<button type="button" class="reco-plan-regen" data-action="regen">🔄 다른 구성</button>'}
+        </span>
+      </div>
+      ${isAi && plan.coachSummary ? `<div class="reco-plan-coach">💬 ${escapeHtml(plan.coachSummary)}</div>` : ''}
+      ${plan.fatigue ? '<div class="reco-plan-alert">최근 3일 연속 운동했어요. 종목과 세트를 하나씩 줄였어요</div>' : ''}
+      <ol class="reco-plan-list">${plan.items.map(item => `
+        <li>
+          <div class="reco-plan-row"><b>${escapeHtml(item.name)}</b><span>${escapeHtml(formatPlanPrescription(item))}</span></div>
+          ${item.note ? `<div class="reco-plan-note">${escapeHtml(item.note)}</div>` : ''}
+        </li>`).join('')}
+      </ol>
+      <div class="reco-plan-hint">기록 화면에 추천값이 흐리게 표시돼요. 그대로 했으면 ✓만 누르면 기록돼요.</div>
+      ${canRestoreAi ? '<button type="button" class="reco-ai-restore">🧠 AI 코치 플랜으로 다시 보기</button>' : ''}
+    `;
+    const actionBtn = holder.querySelector('.reco-plan-regen');
+    actionBtn.addEventListener('click', () => {
+      if(actionBtn.dataset.action === 'rule'){
+        dismissAiPlan();
+        loadRecommendation();
+      } else {
+        renderTodayPlanInto(box, day, { regenerate: true });
+      }
+    });
+    const restoreBtn = holder.querySelector('.reco-ai-restore');
+    if(restoreBtn) restoreBtn.addEventListener('click', () => {
+      restoreAiPlan();
+      loadRecommendation();
+    });
+  }catch(e){
+    console.error('오늘 플랜 생성 실패', e);
+    holder.innerHTML = '<div class="reco-empty">플랜을 만들지 못했어요.</div>';
+  }
+}
+
+// ===== AI 코치 (추천 에이전트 2단계: 아침 자동 생성) =====
+// 앱 → (기록 요약) → 내 구글 Apps Script·시트 → 매일 06:30 Claude 예약 작업이 플랜 작성 → 앱이 받아 적용
+// AI 플랜은 1단계 규칙 플랜과 같은 형식이고, 받기 전에 앱이 다시 검증한다. 실패하면 규칙 플랜이 그대로 남는다.
+var AI_COACH_CONFIG_KEY = 'goWorkout:aiCoach';           // { url, token } 기기 로컬 전용
+var AI_COACH_STATE_KEY = 'goWorkout:aiCoachState';       // { date, status, lastFetchAt, aiPlan }
+var AI_COACH_PUSH_AT_KEY = 'goWorkout:aiCoachPushAt';
+var AI_COACH_CONDITION_KEY = 'goWorkout:aiCondition';
+var AI_COACH_URL_PATTERN = /^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/;
+var AI_SUMMARY_MAX_CHARS = 44000;
+var aiCoachPushTimer = null;
+var aiCoachRefreshing = false;
+
+function getAiCoachConfig(){
+  try{
+    const config = JSON.parse(localStorage.getItem(AI_COACH_CONFIG_KEY) || 'null');
+    if(config && AI_COACH_URL_PATTERN.test(config.url) && typeof config.token === 'string' && config.token.length >= 16) return config;
+  }catch(e){}
+  return null;
+}
+
+function readAiCoachState(){
+  let state = null;
+  try{ state = JSON.parse(localStorage.getItem(AI_COACH_STATE_KEY) || 'null'); }catch(e){}
+  if(!state || state.date !== todayKey()) state = { date: todayKey(), status: 'none', lastFetchAt: 0, aiPlan: null };
+  return state;
+}
+
+function writeAiCoachState(state){
+  try{ localStorage.setItem(AI_COACH_STATE_KEY, JSON.stringify(state)); }catch(e){}
+}
+
+function getAppliedAiPlanDay(){
+  const state = readAiCoachState();
+  if(state.status !== 'applied' || !state.aiPlan) return null;
+  const plan = readTodayPlans().byDay[state.aiPlan.day];
+  return plan && plan.source === 'ai' ? state.aiPlan.day : null;
+}
+
+async function aiCoachFetch(url, options){
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try{
+    const res = await fetch(url, { ...options, signal: controller.signal, cache: 'no-store', redirect: 'follow' });
+    const data = await res.json();
+    if(!data || data.ok !== true) throw new Error((data && data.error) || `http_${res.status}`);
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function aiCoachGet(params, config = getAiCoachConfig()){
+  if(!config) throw new Error('not_configured');
+  const query = new URLSearchParams({ ...params, token: config.token });
+  return aiCoachFetch(`${config.url}?${query}`, { method: 'GET' });
+}
+
+async function aiCoachPost(body, config = getAiCoachConfig()){
+  if(!config) throw new Error('not_configured');
+  // text/plain으로 보내야 브라우저 사전 요청(CORS preflight) 없이 Apps Script에 닿는다
+  return aiCoachFetch(config.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ ...body, token: config.token })
+  });
+}
+
+function addDaysKey(dateKey, days){
+  const d = new Date(dateKey + 'T00:00:00');
+  d.setDate(d.getDate() + days);
+  return localDateKey(d);
+}
+
+// AI 코치에게 보내는 기록 요약: 최근 4주 운동 + 루틴 목록 + 주간 목표 (신체 기록은 보내지 않음)
+async function buildCoachSummary(){
+  const today = todayKey();
+  const cutoff = addDaysKey(today, -27);
+  const entries = parseRecommendationEntries(await getAllDateEntries())
+    .filter(entry => entry.date >= cutoff)
+    .reverse(); // 오래된 날짜부터
+  const sessions = [];
+  for(const entry of entries){
+    const res = await storage.get(`workout:${entry.date}:${entry.day}`);
+    if(!res || !res.value) continue;
+    let data;
+    try{ data = JSON.parse(res.value) || {}; }catch(e){ continue; }
+    const exercises = {};
+    Object.entries(data).forEach(([name, sets]) => {
+      const summary = formatSetSummary(filterNonEmptySets(sets || []));
+      if(summary) exercises[name] = summary;
+    });
+    if(!Object.keys(exercises).length) continue;
+    const minutes = Number(localStorage.getItem(`workout:duration:${entry.date}`)) || null;
+    sessions.push({ date: entry.date, day: entry.day, minutes, exercises });
+  }
+  const routine = {};
+  for(const day of DAY_ORDER){
+    routine[day] = (await loadRoutine(day)).map(ex => {
+      const fields = getExerciseFields(day, ex);
+      const record = fields.map(field => field === 'time' ? `time(${getExerciseTimeUnit(day, ex)})` : field).join('+');
+      return { name: ex.name, target: ex.target || '', record };
+    });
+  }
+  const summary = {
+    schemaVersion: 1,
+    generatedAt: new Date().toISOString(),
+    today,
+    dayLabels: Object.fromEntries(DAY_ORDER.map(day => [day, ROUTINE[day].label])),
+    goals: { strengthPerWeek: Number(appSettings.goalStrength) || 5, cardioPerWeek: Number(appSettings.goalCardio) || 3 },
+    routine,
+    sessions
+  };
+  while(JSON.stringify(summary).length > AI_SUMMARY_MAX_CHARS && summary.sessions.length) summary.sessions.shift();
+  return summary;
+}
+
+async function pushCoachSummary(){
+  const summary = await buildCoachSummary();
+  await aiCoachPost({ action: 'pushSummary', summary });
+  try{ localStorage.setItem(AI_COACH_PUSH_AT_KEY, String(Date.now())); }catch(e){}
+  return summary;
+}
+
+function scheduleCoachSummaryPush(delay = 4000){
+  if(!getAiCoachConfig()) return;
+  clearTimeout(aiCoachPushTimer);
+  aiCoachPushTimer = setTimeout(() => {
+    pushCoachSummary().catch(e => console.warn('AI 코치 기록 전송 실패', e));
+  }, delay);
+}
+
+function lastTopWeightFor(sessions, name){
+  for(const session of sessions){
+    const weights = filterNonEmptySets(session.data[name] || []).map(set => planNumber(set.weight)).filter(Boolean);
+    if(weights.length) return Math.max(...weights);
+  }
+  return null;
+}
+
+// AI가 만든 플랜을 앱 기준으로 다시 검증: 루틴에 없는 종목 제거, 숫자 범위 제한, 무게는 직전 기록 ±10%
+async function validateAiPlan(raw){
+  if(!raw || typeof raw !== 'object' || !ROUTINE[raw.day] || !Array.isArray(raw.items)) return null;
+  if(raw.date && raw.date !== todayKey()) return null;
+  const routine = await loadRoutine(raw.day);
+  const byName = new Map(routine.map(ex => [ex.name, ex]));
+  const sessions = await loadDayHistory(raw.day, 3);
+  const clamp = (value, min, max) => {
+    const n = Number(value);
+    return Number.isFinite(n) && n > 0 ? Math.min(max, Math.max(min, n)) : null;
+  };
+  const seen = new Set();
+  const items = [];
+  raw.items.forEach(source => {
+    if(!source || typeof source.name !== 'string' || !byName.has(source.name) || seen.has(source.name)) return;
+    seen.add(source.name);
+    const ex = byName.get(source.name);
+    const fields = getExerciseFields(raw.day, ex);
+    const timeUnit = getExerciseTimeUnit(raw.day, ex);
+    const item = { name: source.name, sets: Math.round(clamp(source.sets, 1, 6) || 3) };
+    if(fields.includes('weight')){
+      let weight = clamp(source.weight, 0.5, 500);
+      if(weight){
+        const last = lastTopWeightFor(sessions, source.name);
+        if(last) weight = Math.min(last * 1.1, Math.max(last * 0.9, weight));
+        item.weight = roundPlanWeight(weight);
+      }
+    }
+    if(fields.includes('reps')){
+      const reps = clamp(source.reps, 1, 50);
+      if(reps) item.reps = Math.round(reps);
+    }
+    if(fields.includes('time')){
+      if(timeUnit === 'sec'){
+        const seconds = clamp(source.seconds, 5, 600);
+        if(seconds) item.seconds = Math.round(seconds);
+      } else {
+        const minutes = clamp(source.minutes, 1, 120);
+        if(minutes) item.minutes = Math.round(minutes * 10) / 10;
+      }
+    }
+    if(fields.includes('distance')){
+      const distance = clamp(source.distance, 0.1, 50);
+      if(distance) item.distance = Math.round(distance * 100) / 100;
+    }
+    item.note = String(source.note || '').slice(0, 120);
+    items.push(item);
+  });
+  if(!items.length) return null;
+  return {
+    day: raw.day,
+    variant: 0,
+    fatigue: false,
+    source: 'ai',
+    createdAt: Date.now(),
+    coachSummary: String(raw.coachSummary || '').slice(0, 200),
+    items: items.slice(0, 8)
+  };
+}
+
+function applyAiPlan(plan){
+  const plans = readTodayPlans();
+  const existing = plans.byDay[plan.day];
+  const ruleBackup = existing && existing.source !== 'ai' ? existing : null;
+  writeTodayPlan({ ...plan, ruleBackup });
+  const state = readAiCoachState();
+  state.status = 'applied';
+  state.aiPlan = plan;
+  writeAiCoachState(state);
+}
+
+function dismissAiPlan(){
+  const state = readAiCoachState();
+  if(!state.aiPlan) return;
+  const plans = readTodayPlans();
+  const current = plans.byDay[state.aiPlan.day];
+  if(current && current.source === 'ai'){
+    if(current.ruleBackup) plans.byDay[state.aiPlan.day] = current.ruleBackup;
+    else delete plans.byDay[state.aiPlan.day];
+    try{ localStorage.setItem(TODAY_PLAN_STORAGE_KEY, JSON.stringify(plans)); }catch(e){}
+  }
+  state.status = 'dismissed';
+  writeAiCoachState(state);
+}
+
+function restoreAiPlan(){
+  const state = readAiCoachState();
+  if(state.aiPlan) applyAiPlan(state.aiPlan);
+}
+
+// 오늘 AI 플랜을 받아온다. 새로 적용했으면 true
+async function syncTodayAiPlan({ force = false } = {}){
+  if(!getAiCoachConfig()) return false;
+  const state = readAiCoachState();
+  if(state.status === 'applied' || state.status === 'dismissed') return false;
+  if(!force && Date.now() - (Number(state.lastFetchAt) || 0) < 20 * 60 * 1000) return false;
+  state.lastFetchAt = Date.now();
+  writeAiCoachState(state);
+  const data = await aiCoachGet({ action: 'getPlan', date: todayKey() });
+  if(!data.plan) return false;
+  const plan = await validateAiPlan(data.plan);
+  if(!plan){
+    console.warn('AI 코치 플랜이 검증을 통과하지 못했어요', data.plan);
+    return false;
+  }
+  applyAiPlan(plan);
+  return true;
+}
+
+function refreshAiCoachInBackground(){
+  renderAiConditionBox();
+  if(aiCoachRefreshing || !getAiCoachConfig()) return;
+  aiCoachRefreshing = true;
+  syncTodayAiPlan()
+    .then(applied => { if(applied) loadRecommendation(); })
+    .catch(e => console.warn('AI 코치 플랜 확인 실패', e))
+    .finally(() => { aiCoachRefreshing = false; });
+  const lastPush = Number(localStorage.getItem(AI_COACH_PUSH_AT_KEY)) || 0;
+  if(Date.now() - lastPush > 3 * 60 * 60 * 1000) scheduleCoachSummaryPush(6000);
+}
+
+// ----- 내일 컨디션 입력 -----
+function getConditionTargetDate(){
+  // 새벽 5시 전이면 "오늘 아침" 플랜용으로 받는다
+  return new Date().getHours() < 5 ? todayKey() : addDaysKey(todayKey(), 1);
+}
+
+function readSavedCondition(){
+  try{
+    const saved = JSON.parse(localStorage.getItem(AI_COACH_CONDITION_KEY) || 'null');
+    return saved && saved.forDate === getConditionTargetDate() ? saved : null;
+  }catch(e){ return null; }
+}
+
+function setConditionChips(condition){
+  document.querySelectorAll('#aiConditionBody .ai-chips').forEach(group => {
+    const name = group.dataset.group;
+    group.querySelectorAll('.ai-chip').forEach(chip => {
+      const value = chip.dataset.value;
+      const on = name === 'pain'
+        ? !!(condition && Array.isArray(condition.pain) && condition.pain.includes(value))
+        : !!(condition && String(condition[name]) === value);
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
+  document.getElementById('aiConditionMemo').value = condition && condition.memo ? condition.memo : '';
+}
+
+function renderAiConditionBox(){
+  const box = document.getElementById('aiConditionBox');
+  if(!box) return;
+  box.hidden = !getAiCoachConfig();
+  if(box.hidden) return;
+  const forToday = getConditionTargetDate() === todayKey();
+  document.getElementById('aiConditionTitle').textContent = forToday ? '🌅 오늘 컨디션 남기기' : '🌙 내일 컨디션 남기기';
+  const saved = readSavedCondition();
+  const labels = { good: '좋음', normal: '보통', tired: '피곤' };
+  document.getElementById('aiConditionSaved').textContent = saved
+    ? `저장됨 · ${labels[saved.condition] || ''}${saved.minutes ? ` · ${saved.minutes}분` : ''}`
+    : '';
+}
+
+document.getElementById('aiConditionToggle').addEventListener('click', () => {
+  const body = document.getElementById('aiConditionBody');
+  const open = body.hidden;
+  body.hidden = !open;
+  document.getElementById('aiConditionToggle').setAttribute('aria-expanded', String(open));
+  if(open) setConditionChips(readSavedCondition() || { condition: 'normal', pain: [] });
+});
+
+document.querySelectorAll('#aiConditionBody .ai-chips').forEach(group => {
+  group.addEventListener('click', e => {
+    const chip = e.target.closest('.ai-chip');
+    if(!chip) return;
+    if(group.dataset.multi === '1'){
+      chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+    } else {
+      const wasOn = chip.getAttribute('aria-pressed') === 'true';
+      group.querySelectorAll('.ai-chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+      if(!wasOn || group.dataset.group === 'condition') chip.setAttribute('aria-pressed', 'true');
+    }
+  });
+});
+
+document.getElementById('aiConditionSaveBtn').addEventListener('click', async () => {
+  const pick = name => {
+    const group = document.querySelector(`#aiConditionBody .ai-chips[data-group="${name}"]`);
+    return [...group.querySelectorAll('.ai-chip[aria-pressed="true"]')].map(chip => chip.dataset.value);
+  };
+  const condition = {
+    forDate: getConditionTargetDate(),
+    condition: pick('condition')[0] || 'normal',
+    minutes: Number(pick('minutes')[0]) || null,
+    pain: pick('pain'),
+    memo: document.getElementById('aiConditionMemo').value.trim().slice(0, 100)
+  };
+  const btn = document.getElementById('aiConditionSaveBtn');
+  btn.disabled = true;
+  try{
+    await aiCoachPost({ action: 'setCondition', condition });
+    localStorage.setItem(AI_COACH_CONDITION_KEY, JSON.stringify(condition));
+    document.getElementById('aiConditionBody').hidden = true;
+    document.getElementById('aiConditionToggle').setAttribute('aria-expanded', 'false');
+    renderAiConditionBox();
+    showToast('컨디션을 AI 코치에게 전달했어요 🌙');
+  }catch(e){
+    console.error('컨디션 저장 실패', e);
+    showToast('전송하지 못했어요. 인터넷 연결이나 AI 코치 설정을 확인해주세요');
+  }finally{
+    btn.disabled = false;
+  }
+});
+
+// ----- 설정 화면: AI 코치 연결 -----
+function renderAiCoachSettings(message){
+  const config = getAiCoachConfig();
+  const status = document.getElementById('aiCoachStatus');
+  const lastPush = Number(localStorage.getItem(AI_COACH_PUSH_AT_KEY)) || 0;
+  const state = readAiCoachState();
+  const stateText = { applied: '오늘 AI 플랜 적용 중', dismissed: '오늘 AI 플랜을 규칙 플랜으로 되돌림', none: '오늘 AI 플랜 아직 없음' }[state.status] || '';
+  status.textContent = message || (config
+    ? `● 연결됨 · ${stateText}${lastPush ? ` · 마지막 기록 전송 ${new Date(lastPush).toLocaleString('ko-KR', { month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit' })}` : ''}`
+    : '연결 안 됨 · 아래에 Apps Script 주소와 토큰을 넣어주세요');
+  document.getElementById('aiCoachUrlInput').value = config ? config.url : (document.getElementById('aiCoachUrlInput').value || '');
+  document.getElementById('aiCoachTokenInput').value = config ? config.token : '';
+  ['aiCoachPushBtn', 'aiCoachFetchBtn', 'aiCoachDisconnectBtn'].forEach(id => { document.getElementById(id).disabled = !config; });
+}
+
+document.getElementById('aiCoachSaveBtn').addEventListener('click', async () => {
+  const url = document.getElementById('aiCoachUrlInput').value.trim();
+  const token = document.getElementById('aiCoachTokenInput').value.trim();
+  if(!AI_COACH_URL_PATTERN.test(url)){
+    renderAiCoachSettings('주소 형식이 달라요. https://script.google.com/macros/s/…/exec 형태여야 해요');
+    return;
+  }
+  if(token.length < 16){
+    renderAiCoachSettings('토큰이 너무 짧아요. Apps Script setup() 실행 로그의 토큰을 그대로 붙여넣어주세요');
+    return;
+  }
+  const btn = document.getElementById('aiCoachSaveBtn');
+  btn.disabled = true;
+  document.getElementById('aiCoachStatus').textContent = '연결 확인 중...';
+  try{
+    await aiCoachGet({ action: 'ping' }, { url, token });
+    localStorage.setItem(AI_COACH_CONFIG_KEY, JSON.stringify({ url, token }));
+    await pushCoachSummary();
+    renderAiCoachSettings();
+    renderAiConditionBox();
+    showToast('AI 코치와 연결됐어요 🧠');
+  }catch(e){
+    console.error('AI 코치 연결 실패', e);
+    const reason = String(e && e.message) === 'unauthorized' ? '토큰이 맞지 않아요' : '주소에 연결하지 못했어요 (웹 앱 배포·접근 권한 "모든 사용자" 확인)';
+    renderAiCoachSettings(`연결 실패 · ${reason}`);
+  }finally{
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('aiCoachPushBtn').addEventListener('click', async () => {
+  try{
+    const summary = await pushCoachSummary();
+    renderAiCoachSettings();
+    showToast(`최근 4주 기록 ${summary.sessions.length}건을 보냈어요`);
+  }catch(e){
+    console.error('AI 코치 기록 전송 실패', e);
+    renderAiCoachSettings('기록을 보내지 못했어요. 잠시 후 다시 시도해주세요');
+  }
+});
+
+document.getElementById('aiCoachFetchBtn').addEventListener('click', async () => {
+  try{
+    const state = readAiCoachState();
+    if(state.status === 'dismissed') restoreAiPlan();
+    const applied = state.status === 'dismissed' ? true : await syncTodayAiPlan({ force: true });
+    renderAiCoachSettings();
+    showToast(applied ? '오늘 AI 코치 플랜을 적용했어요 🧠'
+      : readAiCoachState().status === 'applied' ? '이미 오늘 AI 플랜이 적용돼 있어요'
+      : '아직 오늘 플랜이 없어요 (매일 아침 6시 30분에 만들어져요)');
+  }catch(e){
+    console.error('AI 코치 플랜 받기 실패', e);
+    renderAiCoachSettings('플랜을 받지 못했어요. 잠시 후 다시 시도해주세요');
+  }
+});
+
+document.getElementById('aiCoachDisconnectBtn').addEventListener('click', () => {
+  dismissAiPlan();
+  localStorage.removeItem(AI_COACH_CONFIG_KEY);
+  localStorage.removeItem(AI_COACH_STATE_KEY);
+  renderAiCoachSettings('연결을 해제했어요. 이 기기에서 주소와 토큰을 지웠어요');
+  renderAiConditionBox();
+});
 
 // ===== 홈 대시보드 확장 섹션 =====
 
@@ -4982,6 +5881,7 @@ function loadSettingsPage(){
   document.getElementById('restSecondsInput').value = appSettings.restSeconds;
   setSwitchState('soundToggle', appSettings.soundEnabled);
   setSwitchState('vibrationToggle', appSettings.vibrationEnabled);
+  renderAiCoachSettings();
 }
 
 document.getElementById('settingsBtn').addEventListener('click', () => {
