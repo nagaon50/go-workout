@@ -789,15 +789,6 @@
   .reco-plan-coach{ font-size: 12px; color: var(--chalk); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; line-height: 1.45; }
   .reco-plan-actions{ display:flex; gap: 6px; }
   .reco-ai-restore{ margin-top: 8px; background: none; border: 0; padding: 0; color: var(--plate); font-size: 11.5px; cursor: pointer; text-decoration: underline; }
-  .ai-condition{ margin-top: 10px; }
-  .ai-condition-toggle{ width: 100%; display:flex; justify-content:space-between; align-items:center; gap: 8px; background: var(--bg-card); border: 1px solid var(--line); color: var(--chalk); border-radius: 10px; padding: 10px 12px; font-size: 13px; cursor: pointer; text-align: left; }
-  .ai-condition-toggle span{ font-size: 11px; color: var(--plate); white-space: nowrap; }
-  .ai-condition-body{ background: var(--bg-card); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 10px 10px; padding: 10px 12px 12px; margin-top: -4px; }
-  .ai-chip-label{ font-size: 11px; color: var(--chalk-dim); margin: 8px 0 5px; }
-  .ai-chips{ display:flex; flex-wrap: wrap; gap: 6px; }
-  .ai-chip{ background: var(--bg); border: 1px solid var(--line); color: var(--chalk-dim); border-radius: 999px; padding: 6px 12px; font-size: 12px; cursor: pointer; }
-  .ai-chip[aria-pressed="true"]{ border-color: var(--plate); color: var(--chalk); background: rgba(214, 69, 46, 0.18); }
-  .ai-condition-body .settings-text-input{ width: 100%; margin: 10px 0 8px; box-sizing: border-box; }
   .ai-coach-status{ font-size: 12px; color: var(--chalk-dim); margin: 4px 0 10px; line-height: 1.45; }
 
   /* 기록 통계 */
@@ -1432,36 +1423,6 @@
         <div class="reco-card" id="recoCard"></div>
         <div class="home-actions">
           <button class="save-btn" id="startWorkoutBtn">운동 시작하기</button>
-        </div>
-        <div class="ai-condition" id="aiConditionBox" hidden>
-          <button type="button" class="ai-condition-toggle" id="aiConditionToggle" aria-expanded="false" aria-controls="aiConditionBody">
-            <b id="aiConditionTitle">🌙 내일 컨디션 남기기</b><span id="aiConditionSaved"></span>
-          </button>
-          <div class="ai-condition-body" id="aiConditionBody" hidden>
-            <div class="ai-chip-label">컨디션</div>
-            <div class="ai-chips" data-group="condition">
-              <button type="button" class="ai-chip" data-value="good" aria-pressed="false">😀 좋음</button>
-              <button type="button" class="ai-chip" data-value="normal" aria-pressed="false">🙂 보통</button>
-              <button type="button" class="ai-chip" data-value="tired" aria-pressed="false">😪 피곤</button>
-            </div>
-            <div class="ai-chip-label">운동 가능한 시간</div>
-            <div class="ai-chips" data-group="minutes">
-              <button type="button" class="ai-chip" data-value="30" aria-pressed="false">30분</button>
-              <button type="button" class="ai-chip" data-value="45" aria-pressed="false">45분</button>
-              <button type="button" class="ai-chip" data-value="60" aria-pressed="false">60분</button>
-              <button type="button" class="ai-chip" data-value="90" aria-pressed="false">90분</button>
-            </div>
-            <div class="ai-chip-label">불편한 부위 (여러 개 선택 가능)</div>
-            <div class="ai-chips" data-group="pain" data-multi="1">
-              <button type="button" class="ai-chip" data-value="shoulder" aria-pressed="false">어깨</button>
-              <button type="button" class="ai-chip" data-value="back" aria-pressed="false">허리</button>
-              <button type="button" class="ai-chip" data-value="knee" aria-pressed="false">무릎</button>
-              <button type="button" class="ai-chip" data-value="wrist" aria-pressed="false">손목</button>
-            </div>
-            <input type="text" class="settings-text-input" id="aiConditionMemo" maxlength="100" placeholder="메모 (예: 출근 전에 짧게 할래요)" aria-label="AI 코치에게 남길 메모">
-            <button type="button" class="save-btn-compact" id="aiConditionSaveBtn">컨디션 저장</button>
-            <div class="backup-hint">아침 6시 30분에 AI 코치가 플랜을 만들 때 반영돼요.</div>
-          </div>
         </div>
       </div>
 
@@ -3462,6 +3423,7 @@ function renderExercises(){
       saveWorkoutDraft();
       renderExercises();
       saveWorkoutAutomaticallyNow();
+      if(willBeDone) remindMissingWeight(exName, currentData[exName][idx]);
       if(willBeDone){
         const exObj = currentRoutine.find(x => x.name === exName);
         const mode = getExerciseMode(currentDay, exObj);
@@ -3606,6 +3568,7 @@ async function saveToday({ automatic = false } = {}){
       await removeDateIndexEntry(date, day);
     }
     historyLoaded = false;
+    queueCoachSummaryPush();
     showWorkoutAutoSaveStatus('기록 삭제됨 ✓');
     return true;
   }
@@ -3641,7 +3604,7 @@ async function saveToday({ automatic = false } = {}){
         }
       }
       historyLoaded = false;
-      scheduleCoachSummaryPush();
+      queueCoachSummaryPush();
       if(automatic) showWorkoutAutoSaveStatus(wasEditing ? '수정 저장됨 ✓' : '자동 저장됨 ✓');
       else showToast(wasEditing ? '수정됐어요 ✏️' : undefined);
       return true;
@@ -3677,7 +3640,20 @@ async function removeDateIndexEntry(date, day){
 }
 
 let toastTimer = null;
-function showToast(msg){
+// 무게 칸을 비운 채 ✓하면 종목마다 하루 한 번만 알려준다 (저장은 그대로 된다)
+const BODYWEIGHT_EXERCISES = ['푸시업', '풀업', '딥스', '벤치 딥스', '인버티드 로우', '백 익스텐션', '런지', '워킹 런지', '글루트 브릿지'];
+const missingWeightReminded = new Set();
+function remindMissingWeight(exName, set){
+  const ex = currentRoutine.find(item => item.name === exName);
+  if(!ex || !set || set.weight || BODYWEIGHT_EXERCISES.includes(exName)) return;
+  if(!getExerciseFields(currentDay, ex).includes('weight')) return;
+  const key = `${todayKey()}|${exName}`;
+  if(missingWeightReminded.has(key)) return;
+  missingWeightReminded.add(key);
+  showToast(`${exName} 무게가 비어 있어요 ✏️`, 3500);
+}
+
+function showToast(msg, duration = 1800){
   const toast = document.getElementById('toast');
   toast.textContent = msg || '저장됐어요 💪';
   toast.classList.add('show');
@@ -3685,7 +3661,7 @@ function showToast(msg){
   toastTimer = setTimeout(()=> {
     toast.classList.remove('show');
     toastTimer = null;
-  }, 1800);
+  }, duration);
 }
 
 function buildDateCardHtml(date, dayEntries){
@@ -4550,6 +4526,15 @@ function roundPlanWeight(value){
   return Math.round(value * 2) / 2;
 }
 
+// 어시스트 기구는 무게가 '보조' 무게라 가벼울수록 어렵다. 기구 눈금은 5kg 단위
+const ASSIST_STEP_KG = 5;
+function isAssistedExercise(name){
+  return /어시스트|assist/i.test(String(name || ''));
+}
+function roundAssistWeight(value){
+  return Math.max(ASSIST_STEP_KG, Math.round(value / ASSIST_STEP_KG) * ASSIST_STEP_KG);
+}
+
 // "4세트 x 8-10회", "3세트 x 40초", "20-30분" 같은 목표 문구를 숫자로 바꾼다
 function parseTargetPrescription(target){
   const text = String(target || '');
@@ -4618,6 +4603,18 @@ function prescribeExercise(day, ex, history, fatigue){
     if(!weighted.length){
       item.reps = repMin;
       notes.push(history.length ? '지난 기록에 무게가 없어요. 무게를 직접 정해 보세요' : '첫 기록이에요. 가벼운 무게로 자세부터 확인하세요');
+    } else if(isAssistedExercise(ex.name)){
+      const hardest = Math.min(...weighted.map(s => s.w));
+      const reps = Math.min(...weighted.filter(s => s.w === hardest).map(s => s.r));
+      if(reps >= repMax && !fatigue && hardest > ASSIST_STEP_KG){
+        item.weight = roundAssistWeight(hardest - ASSIST_STEP_KG);
+        item.reps = repMin;
+        notes.push(`보조 ${hardest}kg×${reps}회 달성 → 보조 ${ASSIST_STEP_KG}kg 줄이기`);
+      } else {
+        item.weight = roundAssistWeight(hardest);
+        item.reps = Math.min(repMax, Math.max(repMin, reps + (fatigue ? 0 : 1)));
+        notes.push(`보조 ${item.weight}kg 유지, ${item.reps}회 도전 (${repMax}회 채우면 보조 줄이기)`);
+      }
     } else {
       const top = Math.max(...weighted.map(s => s.w));
       const topReps = Math.min(...weighted.filter(s => s.w === top).map(s => s.r));
@@ -4858,7 +4855,7 @@ async function renderTodayPlanInto(box, day, { regenerate = false } = {}){
 var AI_COACH_CONFIG_KEY = 'goWorkout:aiCoach';           // { url, token } 기기 로컬 전용
 var AI_COACH_STATE_KEY = 'goWorkout:aiCoachState';       // { date, status, lastFetchAt, aiPlan }
 var AI_COACH_PUSH_AT_KEY = 'goWorkout:aiCoachPushAt';
-var AI_COACH_CONDITION_KEY = 'goWorkout:aiCondition';
+var AI_COACH_PENDING_KEY = 'goWorkout:aiCoachPending';  // 아직 시트로 안 보낸 기록이 있음
 var AI_COACH_URL_PATTERN = /^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/;
 var AI_SUMMARY_MAX_CHARS = 44000;
 var aiCoachPushTimer = null;
@@ -4909,11 +4906,14 @@ async function aiCoachGet(params, config = getAiCoachConfig()){
 
 async function aiCoachPost(body, config = getAiCoachConfig()){
   if(!config) throw new Error('not_configured');
+  const payload = JSON.stringify({ ...body, token: config.token });
   // text/plain으로 보내야 브라우저 사전 요청(CORS preflight) 없이 Apps Script에 닿는다
   return aiCoachFetch(config.url, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify({ ...body, token: config.token })
+    body: payload,
+    // 화면을 닫아도 전송이 끝나게 한다 (브라우저 한도 64KB 안에서만 가능)
+    keepalive: new Blob([payload]).size < 60000
   });
 }
 
@@ -4967,10 +4967,27 @@ async function buildCoachSummary(){
 }
 
 async function pushCoachSummary(){
+  const pending = localStorage.getItem(AI_COACH_PENDING_KEY);
   const summary = await buildCoachSummary();
   await aiCoachPost({ action: 'pushSummary', summary });
-  try{ localStorage.setItem(AI_COACH_PUSH_AT_KEY, String(Date.now())); }catch(e){}
+  try{
+    localStorage.setItem(AI_COACH_PUSH_AT_KEY, String(Date.now()));
+    // 보내는 동안 새로 저장된 기록이 없을 때만 '안 보낸 기록' 표시를 지운다
+    if(localStorage.getItem(AI_COACH_PENDING_KEY) === pending) localStorage.removeItem(AI_COACH_PENDING_KEY);
+  }catch(e){}
   return summary;
+}
+
+// 기록이 바뀌면 곧바로 보낸다. 전송 전에 앱이 닫히면 다음에 열 때 다시 보낸다
+function queueCoachSummaryPush(){
+  if(!getAiCoachConfig()) return;
+  try{ localStorage.setItem(AI_COACH_PENDING_KEY, `${Date.now()}-${Math.random()}`); }catch(e){}
+  scheduleCoachSummaryPush(500);
+}
+
+function flushCoachSummaryPush(){
+  if(!getAiCoachConfig() || !localStorage.getItem(AI_COACH_PENDING_KEY)) return;
+  scheduleCoachSummaryPush(0);
 }
 
 function scheduleCoachSummaryPush(delay = 4000){
@@ -5029,11 +5046,18 @@ async function validateAiPlan(raw){
     if(fields.includes('weight')){
       let weight = clamp(source.weight, 0.5, 500);
       if(weight){
-        const last = lastTopWeightFor(sessions, source.name);
+        const assisted = isAssistedExercise(source.name);
+        const last = assisted ? null : lastTopWeightFor(sessions, source.name);
         // 직전 최고 무게 ±10%, 가벼운 무게는 한 단계(2.5kg)까지 허용
         const step = last ? Math.max(last * 0.1, 2.5) : 0;
         if(last) weight = Math.min(last + step, Math.max(last - step, weight));
-        item.weight = roundPlanWeight(weight);
+        if(assisted){
+          // 보조 무게는 최근 기록 범위에서 한 눈금(5kg)까지만 벗어나게 한다
+          const used = sessions.flatMap(session => filterNonEmptySets(session.data[source.name] || []))
+            .map(set => planNumber(set.weight)).filter(Boolean);
+          if(used.length) weight = Math.min(Math.max(...used) + ASSIST_STEP_KG, Math.max(Math.min(...used) - ASSIST_STEP_KG, weight));
+          item.weight = roundAssistWeight(weight);
+        } else item.weight = roundPlanWeight(weight);
       }
     }
     if(fields.includes('reps')){
@@ -5138,13 +5162,25 @@ function restoreAiPlan(){
 async function syncTodayAiPlan({ force = false } = {}){
   if(!getAiCoachConfig()) return false;
   const state = readAiCoachState();
-  // 자동 확인은 하루 한 번 적용·거절한 뒤로 멈춘다. 직접 "오늘 플랜 받기"(force)를 누르면 시트의 최신 플랜으로 바꾼다
-  if(!force && (state.status === 'applied' || state.status === 'dismissed')) return false;
-  if(!force && Date.now() - (Number(state.lastFetchAt) || 0) < 20 * 60 * 1000) return false;
+  // 앱을 열거나 돌아올 때마다(1분 간격) 확인하고, 시트에 새 플랜이 올라왔을 때만 바꾼다.
+  // 이미 받은 플랜은 다시 적용하지 않으므로 "규칙 플랜"으로 되돌린 선택도 유지된다.
+  if(!force && Date.now() - (Number(state.lastFetchAt) || 0) < 60 * 1000) return false;
   state.lastFetchAt = Date.now();
   writeAiCoachState(state);
   const data = await aiCoachGet({ action: 'getPlan', date: todayKey() });
   if(!data.plan) return false;
+  const stamp = String(data.createdAt || '');
+  if(!force){
+    const current = readAiCoachState();
+    if(current.status !== 'none' && stamp && current.planCreatedAt === stamp) return false;
+    if(current.status !== 'none' && !stamp) return false;
+    // 버전 업데이트 전에 되돌린 플랜은 받은 시각이 없으므로 그대로 존중한다
+    if(current.status === 'dismissed' && !current.planCreatedAt){
+      current.planCreatedAt = stamp;
+      writeAiCoachState(current);
+      return false;
+    }
+  }
   const plan = await validateAiPlan(data.plan);
   if(!plan){
     console.warn('AI 코치 플랜이 검증을 통과하지 못했어요', data.plan);
@@ -5152,11 +5188,13 @@ async function syncTodayAiPlan({ force = false } = {}){
   }
   if(readAiCoachState().status === 'applied') dismissAiPlan();
   applyAiPlan(plan);
+  const applied = readAiCoachState();
+  applied.planCreatedAt = stamp;
+  writeAiCoachState(applied);
   return true;
 }
 
 function refreshAiCoachInBackground(){
-  renderAiConditionBox();
   if(aiCoachRefreshing || !getAiCoachConfig()) return;
   aiCoachRefreshing = true;
   syncTodayAiPlan()
@@ -5164,99 +5202,14 @@ function refreshAiCoachInBackground(){
     .catch(e => console.warn('AI 코치 플랜 확인 실패', e))
     .finally(() => { aiCoachRefreshing = false; });
   const lastPush = Number(localStorage.getItem(AI_COACH_PUSH_AT_KEY)) || 0;
-  if(Date.now() - lastPush > 3 * 60 * 60 * 1000) scheduleCoachSummaryPush(6000);
+  if(localStorage.getItem(AI_COACH_PENDING_KEY)) flushCoachSummaryPush();
+  else if(Date.now() - lastPush > 3 * 60 * 60 * 1000) scheduleCoachSummaryPush(6000);
 }
 
-// ----- 내일 컨디션 입력 -----
-function getConditionTargetDate(){
-  // 새벽 5시 전이면 "오늘 아침" 플랜용으로 받는다
-  return new Date().getHours() < 5 ? todayKey() : addDaysKey(todayKey(), 1);
-}
-
-function readSavedCondition(){
-  try{
-    const saved = JSON.parse(localStorage.getItem(AI_COACH_CONDITION_KEY) || 'null');
-    return saved && saved.forDate === getConditionTargetDate() ? saved : null;
-  }catch(e){ return null; }
-}
-
-function setConditionChips(condition){
-  document.querySelectorAll('#aiConditionBody .ai-chips').forEach(group => {
-    const name = group.dataset.group;
-    group.querySelectorAll('.ai-chip').forEach(chip => {
-      const value = chip.dataset.value;
-      const on = name === 'pain'
-        ? !!(condition && Array.isArray(condition.pain) && condition.pain.includes(value))
-        : !!(condition && String(condition[name]) === value);
-      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
-  });
-  document.getElementById('aiConditionMemo').value = condition && condition.memo ? condition.memo : '';
-}
-
-function renderAiConditionBox(){
-  const box = document.getElementById('aiConditionBox');
-  if(!box) return;
-  box.hidden = !getAiCoachConfig();
-  if(box.hidden) return;
-  const forToday = getConditionTargetDate() === todayKey();
-  document.getElementById('aiConditionTitle').textContent = forToday ? '🌅 오늘 컨디션 남기기' : '🌙 내일 컨디션 남기기';
-  const saved = readSavedCondition();
-  const labels = { good: '좋음', normal: '보통', tired: '피곤' };
-  document.getElementById('aiConditionSaved').textContent = saved
-    ? `저장됨 · ${labels[saved.condition] || ''}${saved.minutes ? ` · ${saved.minutes}분` : ''}`
-    : '';
-}
-
-document.getElementById('aiConditionToggle').addEventListener('click', () => {
-  const body = document.getElementById('aiConditionBody');
-  const open = body.hidden;
-  body.hidden = !open;
-  document.getElementById('aiConditionToggle').setAttribute('aria-expanded', String(open));
-  if(open) setConditionChips(readSavedCondition() || { condition: 'normal', pain: [] });
-});
-
-document.querySelectorAll('#aiConditionBody .ai-chips').forEach(group => {
-  group.addEventListener('click', e => {
-    const chip = e.target.closest('.ai-chip');
-    if(!chip) return;
-    if(group.dataset.multi === '1'){
-      chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
-    } else {
-      const wasOn = chip.getAttribute('aria-pressed') === 'true';
-      group.querySelectorAll('.ai-chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
-      if(!wasOn || group.dataset.group === 'condition') chip.setAttribute('aria-pressed', 'true');
-    }
-  });
-});
-
-document.getElementById('aiConditionSaveBtn').addEventListener('click', async () => {
-  const pick = name => {
-    const group = document.querySelector(`#aiConditionBody .ai-chips[data-group="${name}"]`);
-    return [...group.querySelectorAll('.ai-chip[aria-pressed="true"]')].map(chip => chip.dataset.value);
-  };
-  const condition = {
-    forDate: getConditionTargetDate(),
-    condition: pick('condition')[0] || 'normal',
-    minutes: Number(pick('minutes')[0]) || null,
-    pain: pick('pain'),
-    memo: document.getElementById('aiConditionMemo').value.trim().slice(0, 100)
-  };
-  const btn = document.getElementById('aiConditionSaveBtn');
-  btn.disabled = true;
-  try{
-    await aiCoachPost({ action: 'setCondition', condition });
-    localStorage.setItem(AI_COACH_CONDITION_KEY, JSON.stringify(condition));
-    document.getElementById('aiConditionBody').hidden = true;
-    document.getElementById('aiConditionToggle').setAttribute('aria-expanded', 'false');
-    renderAiConditionBox();
-    showToast('컨디션을 AI 코치에게 전달했어요 🌙');
-  }catch(e){
-    console.error('컨디션 저장 실패', e);
-    showToast('전송하지 못했어요. 인터넷 연결이나 AI 코치 설정을 확인해주세요');
-  }finally{
-    btn.disabled = false;
-  }
+// 앱을 켜 둔 채 다시 돌아왔을 때도 새 플랜을 확인한다
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible') refreshAiCoachInBackground();
+  else flushCoachSummaryPush();
 });
 
 // ----- 설정 화면: AI 코치 연결 -----
@@ -5293,7 +5246,6 @@ document.getElementById('aiCoachSaveBtn').addEventListener('click', async () => 
     localStorage.setItem(AI_COACH_CONFIG_KEY, JSON.stringify({ url, token }));
     await pushCoachSummary();
     renderAiCoachSettings();
-    renderAiConditionBox();
     showToast('AI 코치와 연결됐어요 🧠');
   }catch(e){
     console.error('AI 코치 연결 실패', e);
@@ -5333,7 +5285,6 @@ document.getElementById('aiCoachDisconnectBtn').addEventListener('click', () => 
   localStorage.removeItem(AI_COACH_CONFIG_KEY);
   localStorage.removeItem(AI_COACH_STATE_KEY);
   renderAiCoachSettings('연결을 해제했어요. 이 기기에서 주소와 토큰을 지웠어요');
-  renderAiConditionBox();
 });
 
 // ===== 홈 대시보드 확장 섹션 =====
